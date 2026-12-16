@@ -2,12 +2,19 @@ name: Daily fleet issue report
 
 on:
   schedule:
-    - cron: '0 21 * * *'
-      timezone: Asia/Kolkata
+    # Hourly UTC checks give delayed runners more than one chance to send.
+    - cron: '17 * * * *'
   workflow_dispatch:
+    inputs:
+      preview_only:
+        description: Build the last closed report without sending email
+        type: boolean
+        default: true
+        required: true
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: daily-fleet-issue-report
@@ -16,28 +23,55 @@ concurrency:
 jobs:
   send-report:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 85
+    env:
+      PREVIEW_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_only }}
     steps:
       - name: Check out report automation
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - name: Select one unsent window and wait for its 9 PM IST cutoff
+        id: schedule
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python automation/report_schedule.py
       - name: Download read-only sheet export
+        if: steps.schedule.outputs.end_date != ''
         env:
           SHEET_CSV_URL: https://docs.google.com/spreadsheets/d/1DzW-6Q7hTNn2hSJbEHOkSrbalOmbDIftdjw4I_PhEdA/export?format=csv&gid=0
-        run: |
-          curl --fail --location --silent --show-error --retry 3 --retry-all-errors "$SHEET_CSV_URL" --output issues.csv
-          python -c "import csv; f=open('issues.csv', encoding='utf-8-sig', newline=''); h=next(csv.reader(f)); assert 'Timestamp Issues Raised' in h, 'Issues- Realtime export is missing timestamp column'"
+        run: curl --fail --location --silent --show-error --retry 3 --retry-all-errors --max-time 90 "$SHEET_CSV_URL" --output issues.csv
+      - name: Preview without mail credentials
+        if: steps.schedule.outputs.end_date != '' && env.PREVIEW_ONLY == 'true'
+        env:
+          REPORT_END_DATE: ${{ steps.schedule.outputs.end_date }}
+        run: python automation/daily_issue_report.py --preview
       - name: Build and email one combined report
+        id: send
+        if: steps.schedule.outputs.end_date != '' && env.PREVIEW_ONLY == 'false'
         env:
           ISSUES_CSV: issues.csv
           REPORT_HTML: daily-report.html
+          REPORT_END_DATE: ${{ steps.schedule.outputs.end_date }}
+          REPORT_SENT_FILE: submitted.txt
           REPORT_TO: ${{ secrets.REPORT_TO }}
+          REPORT_TO_2: ${{ secrets.REPORT_TO_2 }}
           MAIL_HOST: ${{ secrets.MAIL_HOST }}
           MAIL_PORT: ${{ secrets.MAIL_PORT }}
           MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
           MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
         run: python automation/daily_issue_report.py
+      # A partial acceptance must also suppress automatic resends.
+      - name: Record the cutoff date only
+        if: always() && steps.send.outcome != 'skipped' && (steps.send.outcome == 'success' || hashFiles('submitted.txt') != '')
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.schedule.outputs.marker }}
+          path: submitted.txt
+          if-no-files-found: error
+          retention-days: 3

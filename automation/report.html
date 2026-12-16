@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Footage requests · $end · Cautio</title>
+<style>
+  :root {
+    --ink:#172d27; --muted:#5d7069; --line:#dce5e1; --green:#087453;
+    --paper:#fff; --mint:#72e6b1; --shadow:0 2px 3px #162d2305;
+  }
+  * {box-sizing:border-box}
+  body {margin:0; background:#f3f6f5; color:var(--ink); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; font-variant-numeric:tabular-nums}
+  h1,h2,p {margin:0}
+  button,select,input {font:inherit; color:inherit}
+  button,select {cursor:pointer}
+  button {border:0; background:none; padding:0}
+  :focus-visible {outline:3px solid #1c9878; outline-offset:2px}
+  svg {width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none}
+  .wrap {width:min(94%,1440px); margin:auto}
+  header {background:#102922; color:white}
+  header .wrap,.titlebar,.brand,.date,.print,.metric,.tools,.grouphead,.summary,nav button,.list-title {display:flex; align-items:center}
+  header .wrap {height:66px}
+  .brand {font:bold 28px/1 Arial,sans-serif; letter-spacing:-1.6px}
+  .brand svg {color:var(--mint); width:30px; height:30px; margin-right:9px; stroke-width:2.4}
+  .daily {color:#c7d7d1; border-left:1px solid #456158; padding-left:20px; margin-left:21px; font-weight:500}
+  .print {margin-left:auto; border:1px solid #547068; border-radius:7px; padding:8px 14px; gap:9px; font-weight:550; font-size:13px}
+  .print:hover {background:#28493e}
+  .titlebar {justify-content:space-between; gap:12px; margin:25px 0 18px}
+  h1 {font-size:clamp(26px,2.3vw,34px); line-height:1.2; letter-spacing:-1px}
+  .date {color:#435a51; gap:9px; font-size:14px; font-weight:500}
+  .date svg {color:var(--green)}
+  .panel,section {border:1px solid var(--line); background:var(--paper); border-radius:12px; box-shadow:var(--shadow)}
+  .summary {padding:19px 0; margin-bottom:24px}
+  .metric {flex:1; justify-content:center; gap:12px; padding:0 8px; border-right:1px solid var(--line)}
+  .metric:last-child {border:0; flex:1.26}
+  .metric svg,.ring {box-sizing:content-box; width:23px; height:23px; padding:12px; border-radius:14px}
+  .total svg {color:#4267a5; background:#edf3ff}
+  .completed {color:#07694b; background:#e3f7ee}
+  .pending {color:#905208; background:#fff2d6}
+  .critical {color:#b32d36}
+  .metric .critical {background:#ffebec}
+  .metric span {display:block; color:var(--muted); font-size:13px; font-weight:500}
+  .metric b {display:block; font-size:28px; letter-spacing:-.7px; line-height:1.2; margin-top:2px}
+  .ring {flex:none; display:grid; place-items:center; width:51px; height:51px; padding:0; border-radius:50%; background:conic-gradient(#139970 $rate%,#e3ebe7 0)}
+  .ring:before {content:""; width:37px; height:37px; background:white; border-radius:50%}
+  .note {background:#fff5de; color:#745118; padding:10px 16px; margin-bottom:18px; border-radius:8px}
+  main {display:grid; grid-template-columns:clamp(212px,19vw,282px) minmax(0,1fr); gap:22px; align-items:start; padding-bottom:24px}
+  aside {padding:16px 10px 10px; position:sticky; top:16px; max-height:calc(100vh - 32px); overflow:auto}
+  .list-title {justify-content:space-between; margin:0 9px 13px}
+  h2 {font-size:17px; letter-spacing:-.35px; overflow-wrap:anywhere}
+  .list-title span,.count {font-size:12px; color:var(--muted); font-weight:500}
+  .list-title span {background:#edf2ef; padding:2px 8px; border-radius:6px}
+  nav button {width:100%; text-align:left; gap:10px; justify-content:space-between; font-weight:500; padding:10px 11px; border-radius:7px; line-height:1.4; margin-top:2px; overflow-wrap:anywhere}
+  nav button b {font-size:12px; font-weight:600; color:var(--muted); border-radius:5px; padding:2px 7px; background:#f1f4f3}
+  nav button:hover {background:#f3f7f5}
+  nav button[aria-pressed=true] {background:#dcf6eb; color:#056246; font-weight:650}
+  nav button[aria-pressed=true] b {background:#b4ead5; color:#08573f}
+  .all {display:flex; align-items:center; gap:9px}
+  .controls {position:sticky; top:0; z-index:1; margin-top:-10px; padding:10px 0 16px; background:#f3f6f5}
+  .tools {gap:10px}
+  .tools label {position:relative; display:flex; align-items:center; font-size:14px; min-width:0}
+  .tools svg {position:absolute; pointer-events:none; color:#61766e}
+  .search {flex:1}
+  .search svg {left:14px}
+  input,select {background:white; border:1px solid #d2ded9; border-radius:8px; box-shadow:var(--shadow); height:43px; width:100%}
+  input {padding:0 14px 0 41px; min-width:0}
+  input::placeholder {color:#708079}
+  select {appearance:none; padding:0 38px 0 14px; font-weight:500; min-width:146px}
+  .pick svg {right:12px; width:16px}
+  .filtered {font-size:13px; color:var(--muted); margin:11px 0 0}
+  .filtered button {color:var(--green); font-weight:600; margin-left:12px; text-decoration:underline}
+  section {overflow:hidden; margin-bottom:18px}
+  .grouphead {padding:14px 18px; gap:12px; background:#e7f1ec; border-bottom:1px solid #dce7e1}
+  .grouphead h2 {color:#143c30}
+  .count {color:#356051; background:#fff; border:1px solid #d7e5de; padding:2px 9px; border-radius:20px; flex:none}
+  .breakdown {margin-left:auto; color:#3f6054; font-size:13px}
+  table {width:100%; border-spacing:0; table-layout:fixed; text-align:left; overflow-wrap:anywhere}
+  th,td {padding:15px 18px; font-size:14px; vertical-align:top}
+  thead th {color:var(--muted); font-size:12px; font-weight:600; padding:10px 18px; background:#f9fbfa}
+  thead th:first-child {width:19%}
+  thead th:nth-child(2) {width:35%}
+  thead th:nth-child(3) {width:29%}
+  thead th:last-child {width:17%}
+  tbody tr>* {border-top:1px solid #e5ebe8}
+  tbody tr:hover {background:#f8fcfa}
+  tbody th {font-weight:650}
+  time,.priority {color:var(--muted); display:block; font-weight:400; font-size:12px; margin-top:5px}
+  .info div {font-size:13px}
+  .update {color:#394d45}
+  .badge {display:inline-block; padding:4px 9px; font-size:12px; line-height:1.35; border-radius:16px; font-weight:600}
+  .badge:before {content:""; display:inline-block; vertical-align:2px; background:currentColor; border-radius:50%; width:6px; height:6px; margin-right:6px}
+  .other {background:#edf0f4; color:#465564}
+  .priority.critical {font-weight:700; color:#b32d36}
+  tr[data-priority=critical] th {box-shadow:inset 3px 0 #d65259}
+  footer {border-top:1px solid var(--line); padding:14px 0 28px; color:var(--muted); font-size:13px}
+  [hidden],body:not(.ready) .interactive {display:none!important}
+  body:not(.ready) main {display:block}
+  @media (max-width:1199px) {
+    .metric {gap:8px; padding:0 5px}
+    .metric svg {padding:8px}
+    .metric span {font-size:12px}
+    main {gap:15px}
+    th,td,thead th {padding-left:11px; padding-right:11px}
+    thead th:last-child {width:132px}
+    .tools label {font-size:13px}
+    select {min-width:127px; padding-left:11px}
+  }
+  @media (max-width:940px) {
+    main {display:block}
+    aside {position:static; padding:6px; margin-bottom:12px}
+    .list-title {display:none}
+    nav {display:flex; overflow-x:auto; gap:5px}
+    nav button {width:auto; flex:none; white-space:nowrap; margin:0}
+    .metric {flex-direction:column; text-align:center; gap:6px; padding:0 5px}
+    .ring {width:41px; height:41px}
+    .ring:before {width:29px; height:29px}
+    .titlebar {flex-wrap:wrap}
+    .summary {padding:13px 0; margin-bottom:16px}
+  }
+  @media (max-width:700px) {
+    header .wrap {height:56px}
+    .brand {font-size:23px}
+    .brand svg {width:25px; margin-right:6px}
+    .daily {font-size:12px; margin-left:12px; padding-left:12px}
+    .print {padding:7px; font-size:12px; gap:5px}
+    .titlebar {margin:18px 0 14px; gap:7px}
+    .date {font-size:12px; gap:5px}
+    .metric svg,.ring {display:none}
+    .metric {padding:0 2px}
+    .metric b {font-size:21px}
+    .metric span {font-size:11px}
+    .summary {display:grid; grid-template-columns:repeat(3,1fr); row-gap:12px}
+    .metric:nth-child(3) {border:0}
+    .controls {position:static}
+    .tools {flex-wrap:wrap; gap:8px}
+    .tools .search {flex-basis:100%}
+    .pick {flex:1}
+    .grouphead {flex-wrap:wrap; gap:4px 10px; padding:11px 14px}
+    .breakdown {flex-basis:100%; font-size:12px}
+    table,tbody {display:block}
+    thead {display:none}
+    tbody tr {display:grid; grid-template-columns:1fr 38%; border-top:1px solid var(--line); padding:13px; gap:10px 4px}
+    tbody tr>* {border:0; padding:0}
+    .info,.update {grid-column:1/-1}
+    .outcome {grid-column:2; grid-row:1; text-align:right}
+    .update:before {content:"Latest update · "; font-weight:600}
+    tr[data-priority=critical] th {box-shadow:none}
+  }
+  @media print {
+    @page {size:landscape; margin:12mm}
+    body {background:white; print-color-adjust:exact; -webkit-print-color-adjust:exact}
+    .wrap {width:100%}
+    .interactive {display:none!important}
+    header .wrap {height:46px}
+    main {display:block}
+    tr,.summary {break-inside:avoid}
+    .controls {position:static; padding:0; margin:0}
+    th,td,thead th {padding:6px 10px}
+    .grouphead {padding:8px 10px}
+    .titlebar,.summary,section {margin:0 0 12px}
+    .summary {padding:9px 0}
+    header {margin-bottom:12px}
+    .grouphead {break-after:avoid}
+    section {overflow:visible}
+    .metric {flex-direction:row}
+    th,td {font-size:12px}
+    .filtered:not([hidden]) {display:block!important}
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 10V6a3 3 0 0 1 3-3h4m8 0h4a3 3 0 0 1 3 3v4m0 8v4a3 3 0 0 1-3 3h-4m-8 0H6a3 3 0 0 1-3-3v-4"/><circle cx="14" cy="14" r="5.5"/></svg>cautio</div>
+  <span class="daily">Daily report</span>
+  <button class="print interactive" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"/></svg>Print report</button>
+</div></header>
+<div class="wrap">
+  <div class="titlebar">
+    <h1>Footage requests</h1>
+    <div class="date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M7 14h1m4 0h1m4 0h.1M7 17h1m4 0h1"/></svg>$period</div>
+  </div>
+  <div class="summary panel" aria-label="Full reporting window">
+    <div class="metric total"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></svg><div><span>Total requests</span><b>$total</b></div></div>
+    <div class="metric"><svg class="completed" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><div><span>Completed</span><b>$completed</b></div></div>
+    <div class="metric"><svg class="pending" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><span>Pending</span><b>$pending</b></div></div>
+    <div class="metric"><svg class="other" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="2.5"/></svg><div><span>Other status</span><b>$other</b></div></div>
+    <div class="metric"><svg class="critical" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 4a2 2 0 0 1 3.6 0l8 14a2 2 0 0 1-1.8 3H4a2 2 0 0 1-1.8-3zM12 9v4m0 4h.01"/></svg><div><span>Critical</span><b>$critical</b></div></div>
+    <div class="metric"><div class="ring"></div><div><span>Completion rate</span><b>$rate%</b></div></div>
+  </div>
+  $note
+  <main>
+    <aside class="panel interactive">
+      <div class="list-title"><h2>Clients</h2><span>$clients</span></div>
+      <nav aria-label="Filter by client">
+        <button type="button" data-client="" aria-pressed="true"><span class="all"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>All clients</span><b>$total</b></button>
+        $links
+      </nav>
+    </aside>
+    <div>
+      <div class="controls">
+      <div class="tools interactive">
+        <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input type="search" aria-label="Search requests" placeholder="Search client, vehicle or issue" autocomplete="off">
+        </label>
+        <label class="pick">
+          <select id="status" aria-label="Resolution status"><option value="">All statuses</option><option value="completed">Completed</option><option value="pending">Pending</option><option value="other">Other</option></select>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </label>
+        <label class="pick">
+          <select id="priority" aria-label="Priority"><option value="">All priorities</option><option value="critical">Critical</option><option value="regular">Non-critical</option></select>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </label>
+      </div>
+      <div class="filtered" hidden><span role="status"></span><button class="interactive" type="button">Clear filters</button></div>
+      </div>
+      $empty$groups
+    </div>
+  </main>
+  <footer>Customer footage requests · Issues – Realtime · All times in IST</footer>
+</div>
+<script>
+  const search = document.querySelector('input');
+  const statusFilter = document.querySelector('#status');
+  const priority = document.querySelector('#priority');
+  const filters = document.querySelector('.filtered');
+  const buttons = document.querySelectorAll('nav button');
+  const sections = document.querySelectorAll('section');
+  let client = '';
+
+  function filter() {
+    const query = search.value.toLowerCase().trim();
+    const active = Boolean(client || query || statusFilter.value || priority.value);
+    let total = 0;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(client === button.dataset.client));
+    }
+    for (const section of sections) {
+      const name = section.querySelector('h2').textContent.toLowerCase();
+      let count = 0, pending = 0, completed = 0;
+      for (const row of section.querySelectorAll('tbody tr')) {
+        const match = (!client || section.dataset.group === client)
+          && (!statusFilter.value || row.dataset.state === statusFilter.value)
+          && (!priority.value || row.dataset.priority === priority.value)
+          && (name.includes(query) || row.textContent.toLowerCase().includes(query));
+        row.hidden = !match;
+        if (match) {
+          count++;
+          if (row.dataset.state === 'pending') pending++;
+          if (row.dataset.state === 'completed') completed++;
+        }
+      }
+      section.hidden = count === 0;
+      const other = count - pending - completed;
+      section.querySelector('.count').textContent = count + (count === 1 ? ' request' : ' requests');
+      section.querySelector('.breakdown').textContent = completed + ' completed · ' + pending + ' pending'
+        + (other ? ' · ' + other + ' other' : '');
+      total += count;
+    }
+    if (document.querySelector('main').getBoundingClientRect().top < 0) {
+      document.querySelector('main').scrollIntoView({block: 'start'});
+    }
+    filters.hidden = !active;
+    filters.querySelector('span').textContent = total ? 'Showing ' + total + ' of $total requests' : 'No matching requests';
+  }
+
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      client = button.dataset.client;
+      filter();
+    });
+  }
+  search.addEventListener('input', filter);
+  statusFilter.addEventListener('change', filter);
+  priority.addEventListener('change', filter);
+  filters.querySelector('button').addEventListener('click', () => {
+    search.value = statusFilter.value = priority.value = client = '';
+    filter();
+    search.focus();
+  });
+  document.querySelector('.print').addEventListener('click', () => window.print());
+  document.body.classList.add('ready');
+  filter();
+</script>
+</body>
+</html>
